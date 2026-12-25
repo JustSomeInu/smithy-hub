@@ -1,0 +1,37 @@
+name: Report a problem
+description: Something in Smithy Hub does not work as it should.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Everyone can read this page. Please leave out private file names, links and passwords, also in pictures.
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened?
+      description: What did you do, and what went wrong?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Smithy Hub
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true

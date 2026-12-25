@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- One style for all apps: this tile; lines of 30, 22 and 14 with round corners; fills at 18 %, and one color for each purpose with the tile in a dark shade of it. Here: a film strip, cut in two. -->
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="14" stdDeviation="17" flood-opacity=".55"/></filter>
+    <clipPath id="tile"><rect x="112" y="112" width="800" height="800" rx="174"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#22180f" filter="url(#shadow)"/>
+  <rect x="106" y="106" width="812" height="812" rx="180" fill="none" stroke="#4f361e" stroke-width="12"/>
+  <path clip-path="url(#tile)" d="M148 112V912M112 148H912M196 112V912M112 196H912M244 112V912M112 244H912M292 112V912M112 292H912M340 112V912M112 340H912M388 112V912M112 388H912M436 112V912M112 436H912M484 112V912M112 484H912M532 112V912M112 532H912M580 112V912M112 580H912M628 112V912M112 628H912M676 112V912M112 676H912M724 112V912M112 724H912M772 112V912M112 772H912M820 112V912M112 820H912M868 112V912M112 868H912M916 112V912M112 916H912" stroke="#fff" stroke-opacity=".025" stroke-width="2"/>
+  <path d="M412 282H266a44 44 0 0 0-44 44V698a44 44 0 0 0 44 44H412Z" fill="#ff9330" fill-opacity=".18"/>
+  <path d="M412 282H266a44 44 0 0 0-44 44V698a44 44 0 0 0 44 44H412Z" fill="none" stroke="#ff9330" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M612 282H758a44 44 0 0 1 44 44V698a44 44 0 0 1-44 44H612Z" fill="none" stroke="#ff9330" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#ff9330"><rect x="262" y="325" width="40" height="30" rx="7"/><rect x="332" y="325" width="40" height="30" rx="7"/><rect x="652" y="325" width="40" height="30" rx="7"/><rect x="722" y="325" width="40" height="30" rx="7"/><rect x="262" y="669" width="40" height="30" rx="7"/><rect x="332" y="669" width="40" height="30" rx="7"/><rect x="652" y="669" width="40" height="30" rx="7"/><rect x="722" y="669" width="40" height="30" rx="7"/></g>
+  <path d="M512 252V772" fill="none" stroke="#ff9330" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="44 42"/>
+</svg>

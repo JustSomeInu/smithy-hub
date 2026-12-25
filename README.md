@@ -1,0 +1,67 @@
+# Smithy Hub
+
+**Installs, updates and opens the Smithy apps.** For macOS, Windows and Linux, in English and German.
+
+![Smithy Hub](assets/screenshot.webp)
+
+| App | What it does |
+| --- | --- |
+| [PDF Smithy](https://github.com/JustSomeInu/pdf-smithy) | Combine, shrink, redact and read PDFs |
+| [Image Smithy](https://github.com/JustSomeInu/image-smithy) | Convert, shrink and resize pictures |
+| [Shrink Smithy](https://github.com/JustSomeInu/shrink-smithy) | Make videos smaller |
+| [Download Smithy](https://github.com/JustSomeInu/download-smithy) | Save videos and music from the web |
+| [Cut Smithy](https://github.com/JustSomeInu/cut-smithy) | Cut and join videos without losing quality |
+| [Record Smithy](https://github.com/JustSomeInu/record-smithy) | Record the screen as video or GIF |
+| [Audio Smithy](https://github.com/JustSomeInu/audio-smithy) | Record and edit sound |
+
+The hub is optional: every app also works, installs and updates without it. It needs no account and
+does nothing in the background.
+
+## Download
+
+Take the file for your system from the [latest release](https://github.com/JustSomeInu/smithy-hub/releases/latest).
+
+| System | File |
+| --- | --- |
+| macOS (Apple chip) | `Smithy-Hub_<version>_aarch64.dmg` |
+| Windows (64-bit) | `Smithy-Hub_<version>_x64-setup.exe` |
+| Linux (64-bit) | `Smithy-Hub_<version>_amd64.AppImage` |
+
+To check a download, put `SHA256SUMS.txt` from the same page next to it and run
+`sha256sum -c --ignore-missing SHA256SUMS.txt` (macOS: `shasum -a 256 -c --ignore-missing SHA256SUMS.txt`).
+On Windows, compare the result of `Get-FileHash <file>` in PowerShell with the list.
+
+### First start
+
+The apps are not signed with a paid certificate, so macOS and Windows warn once.
+
+- **macOS:** open the app and close the warning. Then go to **System Settings → Privacy & Security**,
+  scroll down to the note about Smithy Hub and choose **Open Anyway**.
+- **Windows:** when SmartScreen appears, choose **More info**, then **Run anyway**.
+- **Linux:** make the `.AppImage` executable (file properties, or `chmod +x`) and start it.
+
+## Good to know
+
+- Every download is compared with the checksum GitHub keeps for it. A file that differs is deleted.
+- An app that is open is not replaced on macOS and Windows, so no unsaved work is lost.
+- Removing an app keeps its settings and your files.
+- On Linux, apps go to `~/.local/share/smithy-apps` and into the application menu. An AppImage you
+  keep elsewhere is found once it has been started, and is updated where it is.
+- On macOS, apps go to Applications; on Windows, each is installed for your user only.
+
+## Privacy
+
+The hub contacts only GitHub, to look for releases when it is opened or asked, and to download what
+you install. Nothing else is sent or collected.
+
+## Building it yourself
+
+You need [Rust](https://rustup.rs) and the [Tauri prerequisites](https://tauri.app/start/prerequisites/).
+
+```bash
+npx @tauri-apps/cli@^2 build
+```
+
+## License
+
+[GPL-3.0](LICENSE) or later.

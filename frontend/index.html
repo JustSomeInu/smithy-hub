@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smithy Hub</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img src="icons/smithy-hub.svg" alt="" width="26" height="26"><span>smithy<span class="dim">/</span>hub</span></div>
+    <button type="button" class="btn" id="check">Check for updates</button>
+    <button type="button" class="btn primary" id="all" hidden></button>
+  </header>
+  <main>
+    <p class="notice" id="notice" role="status" hidden></p>
+    <ul id="list"></ul>
+    <p class="foot">Every download is checked against the published checksum before it is installed. Settings and files stay when an app is removed.</p>
+  </main>
+  <script src="de.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
