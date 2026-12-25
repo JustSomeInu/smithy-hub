@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 use std::process::Command;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use serde::Serialize;
@@ -106,7 +106,8 @@ fn put_in_place(hub: &Hub, app: &App, progress: impl Fn(u64)) -> Result<()> {
     };
     check()?;
     let release = hub.github.newest(app.repo)?.ok_or_else(|| Error::new("There is no release yet."))?;
-    let folder = std::env::temp_dir().join(format!("smithy-hub-{}", std::process::id()));
+    static COUNT: AtomicU32 = AtomicU32::new(0);
+    let folder = std::env::temp_dir().join(format!("smithy-hub-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
     std::fs::create_dir_all(&folder)?;
     let file = folder.join(if cfg!(windows) { "setup.exe" } else if cfg!(target_os = "macos") { "app.dmg" } else { "app.AppImage" });
     let mut last = 0;

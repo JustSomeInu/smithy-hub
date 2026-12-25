@@ -1,0 +1,2 @@
+# The same line endings everywhere; tests read some of these files.
+* text=auto eol=lf
