@@ -30,10 +30,33 @@ const MOST: u64 = 2 * 1024 * 1024 * 1024;
 pub struct Release {
     pub version: String,
     pub size: u64,
+    pub news: News,
     #[serde(skip)]
     pub url: String,
     #[serde(skip)]
     pub sha256: String,
+}
+
+/// What is new in a release, line by line, from the NEWS.md of the app.
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct News {
+    pub en: Vec<String>,
+    pub de: Vec<String>,
+}
+
+impl News {
+    fn from_notes(notes: &str) -> Self {
+        let Some((news, _)) = notes.split_once("<!-- end of news -->") else { return News::default() };
+        let part = |title: &str| {
+            let lines = news.lines().map(str::trim).skip_while(|l| *l != title).skip(1).take_while(|l| !l.starts_with('#'));
+            lines.filter_map(|l| l.strip_prefix("- ")).map(|l| l.replace("**", "")).collect()
+        };
+        News { en: part("### New"), de: part("### Neu") }
+    }
+}
+
+fn odd() -> Error {
+    Error::new("GitHub sent an answer this app does not understand.")
 }
 
 pub struct GitHub {
@@ -57,9 +80,9 @@ impl GitHub {
         GitHub { agent: config.into(), api: api.into(), downloads: downloads.into() }
     }
 
-    /// The newest release, or `None` while there is none for this system.
-    pub fn newest(&self, repo: &str) -> Result<Option<Release>> {
-        let url = format!("{}/repos/{OWNER}/{repo}/releases/latest", self.api);
+    /// The releases for this system, the newest first. None is no error.
+    pub fn all(&self, repo: &str) -> Result<Vec<Release>> {
+        let url = format!("{}/repos/{OWNER}/{repo}/releases?per_page=20", self.api);
         let mut answer = self
             .agent
             .get(&url)
@@ -68,17 +91,26 @@ impl GitHub {
             .map_err(|_| Error::new("GitHub could not be reached. Check the internet connection."))?;
         match answer.status().as_u16() {
             200 => {}
-            404 => return Ok(None),
+            404 => return Ok(Vec::new()),
             403 | 429 => return Err(Error::new("GitHub allows only so many questions per hour. Try again later.")),
             code => return Err(Error::new(format!("GitHub answered with error {code}. Try again later."))),
         }
-        let odd = || Error::new("GitHub sent an answer this app does not understand.");
         let text = answer.body_mut().read_to_string().map_err(|_| odd())?;
-        let release: serde_json::Value = serde_json::from_str(&text).map_err(|_| odd())?;
+        let found: Vec<serde_json::Value> = serde_json::from_str(&text).map_err(|_| odd())?;
+        let mut releases = Vec::new();
+        for one in found.iter().filter(|r| r["draft"] != true && r["prerelease"] != true) {
+            releases.extend(self.release(repo, one)?);
+        }
+        releases.sort_by_key(|r| std::cmp::Reverse(numbers(&r.version)));
+        Ok(releases)
+    }
+
+    /// `None` if the release is not for this system.
+    fn release(&self, repo: &str, release: &serde_json::Value) -> Result<Option<Release>> {
         let version = release["tag_name"].as_str().ok_or_else(odd)?.trim_start_matches('v').to_string();
-        numbers(&version).ok_or_else(odd)?;
         let assets = release["assets"].as_array().ok_or_else(odd)?;
-        let Some(file) = assets.iter().find(|a| a["name"].as_str().is_some_and(|n| n.ends_with(ENDING))) else { return Ok(None) };
+        let file = assets.iter().find(|a| a["name"].as_str().is_some_and(|n| n.ends_with(ENDING)));
+        let Some(file) = file.filter(|_| numbers(&version).is_some()) else { return Ok(None) };
         let url = file["browser_download_url"].as_str().ok_or_else(odd)?;
         if !url.starts_with(&format!("{}/{OWNER}/{repo}/releases/download/", self.downloads)) {
             return Err(odd());
@@ -86,6 +118,7 @@ impl GitHub {
         Ok(Some(Release {
             version,
             size: file["size"].as_u64().ok_or_else(odd)?,
+            news: News::from_notes(release["body"].as_str().unwrap_or_default()),
             url: url.into(),
             sha256: file["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).unwrap_or_default().to_lowercase(),
         }))
@@ -152,7 +185,7 @@ pub mod tests {
     use std::io::{BufRead, BufReader};
     use std::net::TcpListener;
 
-    /// Serves `file` as version 1.2.0 of any app; `sum` replaces its checksum.
+    /// Serves `file` as versions 1.2.0 and 1.1.0 of any app; `sum` replaces its checksum.
     pub fn github(file: Vec<u8>, sum: Option<&str>) -> GitHub {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let base = format!("http://{}", listener.local_addr().unwrap());
@@ -176,10 +209,16 @@ pub mod tests {
                 } else {
                     let repo = path.split('/').nth(3).unwrap();
                     let owner = if repo == "x-foreign" { "Someone" } else { OWNER };
-                    let url = format!("{at}/{owner}/{repo}/releases/download/v1.2.0/App_1.2.0{ENDING}");
-                    let answer = serde_json::json!({ "tag_name": "v1.2.0", "assets": [
-                        { "name": "SHA256SUMS.txt", "size": 1, "browser_download_url": "x" },
-                        { "name": format!("App_1.2.0{ENDING}"), "size": file.len(), "browser_download_url": url, "digest": sum } ] });
+                    let release = |version: &str, draft: bool| {
+                        let url = format!("{at}/{owner}/{repo}/releases/download/v{version}/App_{version}{ENDING}");
+                        serde_json::json!({ "tag_name": format!("v{version}"), "draft": draft, "prerelease": false,
+                            "body": "### New\r\n\r\n- **Faster**\r\n- Smaller\r\n\r\n### Neu\r\n\r\n- Schneller\r\n\r\n<!-- end of news -->\r\n- not this", "assets": [
+                            { "name": "SHA256SUMS.txt", "size": 1, "browser_download_url": "x" },
+                            { "name": format!("App_{version}{ENDING}"), "size": file.len(), "browser_download_url": url, "digest": sum } ] })
+                    };
+                    let mut other = release("9.0.0", false);
+                    other["assets"].as_array_mut().unwrap().pop();
+                    let answer = serde_json::json!([release("1.1.0", false), release("2.0.0", true), other, release("1.2.0", false)]);
                     ("200 OK", answer.to_string().into_bytes())
                 };
                 let _ = write!(out, "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
@@ -198,12 +237,14 @@ pub mod tests {
     #[test]
     fn finds_the_file_for_this_system() {
         let hub = github(b"program".to_vec(), None);
-        let release = hub.newest("pdf-smithy").unwrap().unwrap();
-        assert_eq!((release.version.as_str(), release.size), ("1.2.0", 7));
-        assert_eq!(hub.newest("x-none"), Ok(None));
-        assert!(hub.newest("x-busy").unwrap_err().message.contains("per hour"));
-        assert!(hub.newest("x-foreign").is_err(), "a file from elsewhere");
-        assert!(GitHub::at("http://127.0.0.1:1", "x").newest("pdf-smithy").unwrap_err().message.contains("reached"));
+        let found = hub.all("pdf-smithy").unwrap();
+        assert_eq!(found.iter().map(|r| r.version.as_str()).collect::<Vec<_>>(), ["1.2.0", "1.1.0"], "neither a draft nor one for other systems");
+        assert_eq!((found[0].size, &found[0].news.en[..], &found[0].news.de[..]), (7, &["Faster".into(), "Smaller".into()][..], &["Schneller".to_string()][..]));
+        assert_eq!(News::from_notes("- an older release"), News::default());
+        assert_eq!(hub.all("x-none"), Ok(Vec::new()));
+        assert!(hub.all("x-busy").unwrap_err().message.contains("per hour"));
+        assert!(hub.all("x-foreign").is_err(), "a file from elsewhere");
+        assert!(GitHub::at("http://127.0.0.1:1", "x").all("pdf-smithy").unwrap_err().message.contains("reached"));
     }
 
     #[test]
@@ -214,7 +255,7 @@ pub mod tests {
         let try_with = |sum: Option<&str>, flag: &AtomicBool| {
             let hub = github(vec![7; 600_000], sum);
             let mut last = 0;
-            let done = hub.download(&hub.newest("pdf-smithy").unwrap().unwrap(), &to, flag, |n| last = n);
+            let done = hub.download(&hub.all("pdf-smithy").unwrap()[0], &to, flag, |n| last = n);
             (done.map(|_| last), to.exists())
         };
         assert_eq!(try_with(None, &go), (Ok(600_000), true));

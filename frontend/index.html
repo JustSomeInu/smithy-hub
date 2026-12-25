@@ -19,9 +19,17 @@
   </header>
   <main>
     <p class="notice" id="notice" role="status" hidden></p>
+    <p class="hint">Drop files here to open them in the right app.</p>
     <ul id="list"></ul>
     <p class="foot">Every download is checked against the published checksum before it is installed. Settings and files stay when an app is removed.</p>
   </main>
+  <div class="drop" id="drop" hidden>Drop the files to see which apps open them</div>
+  <dialog id="open-with" aria-labelledby="open-with-title">
+    <h2 id="open-with-title">Open with</h2>
+    <p class="what" id="open-with-files"></p>
+    <div id="open-with-apps"></div>
+    <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
   <script src="de.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>

@@ -45,6 +45,8 @@ pub fn run() {
             commands::remove_app,
             commands::restart,
             commands::set_language,
+            commands::targets,
+            commands::send_files,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Smithy Hub");

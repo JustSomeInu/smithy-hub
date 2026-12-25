@@ -17,6 +17,15 @@ const DE = {
   "Record and edit sound": "Ton aufnehmen und bearbeiten",
   "This app": "Diese App",
 
+  // Files dropped on the window
+  "Drop files here to open them in the right app.": "Dateien hier ablegen, um sie in der passenden App zu öffnen.",
+  "Drop the files to see which apps open them": "Dateien ablegen, um passende Apps zu sehen",
+  "Open with": "Öffnen mit",
+  "Close": "Schließen",
+  "{name} and {n} more": "{name} und {n} weitere",
+  "No installed app opens this. A new app is offered here once it has been opened.": "Keine installierte App öffnet das. Eine neue App erscheint hier, sobald sie einmal geöffnet wurde.",
+  "The file is no longer there.": "Die Datei ist nicht mehr vorhanden.",
+
   // State of an app
   "Installing…": "Wird installiert…",
   "Downloading… {percent} %": "Wird geladen… {percent} %",
@@ -35,6 +44,8 @@ const DE = {
   "Remove": "Entfernen",
   "Remove {name}": "{name} entfernen",
   "Keep": "Behalten",
+  "What's new in {version}": "Neu in {version}",
+  "Go back to {version}": "Zurück zu {version}",
   "Cancel": "Abbrechen",
   "Restart": "Neu starten",
 

@@ -80,6 +80,8 @@ pub struct Newest {
     release: Release,
     /// Newer than what is installed, or nothing is.
     wanted: bool,
+    /// The version before the installed one, to go back to.
+    previous: Option<String>,
 }
 
 /// The newest release of an app, or nothing while there is none.
@@ -90,8 +92,11 @@ pub async fn newest(repo: String, hub: State<'_, Hub>) -> Result<Option<Newest>>
 }
 
 fn look(hub: &Hub, app: &App) -> Result<Option<Newest>> {
-    let found = hub.github.newest(app.repo)?;
-    Ok(found.map(|release| Newest { wanted: state(&hub.places, app).is_none_or(|i| is_newer(&release.version, &i.version)), release }))
+    let found = hub.github.all(app.repo)?;
+    let installed = state(&hub.places, app);
+    let known = installed.as_ref().filter(|i| !i.version.is_empty() && app.repo != HUB);
+    let previous = known.and_then(|i| found.iter().find(|r| is_newer(&i.version, &r.version))).map(|r| r.version.clone());
+    Ok(found.into_iter().next().map(|release| Newest { wanted: installed.is_none_or(|i| is_newer(&release.version, &i.version)), release, previous }))
 }
 
 #[derive(Clone, Serialize)]
@@ -101,13 +106,14 @@ struct Progress {
     percent: u64,
 }
 
+/// Installs `version`, or the newest one.
 #[tauri::command]
-pub async fn install(repo: String, app: AppHandle, hub: State<'_, Hub>) -> Result<()> {
+pub async fn install(repo: String, version: Option<String>, app: AppHandle, hub: State<'_, Hub>) -> Result<()> {
     let (which, hub) = (known(&repo)?, hub.inner().clone());
-    aside(move || put_in_place(&hub, which, |percent| drop(app.emit("progress", Progress { repo: which.repo, percent })))).await?
+    aside(move || put_in_place(&hub, which, version.as_deref(), |percent| drop(app.emit("progress", Progress { repo: which.repo, percent })))).await?
 }
 
-fn put_in_place(hub: &Hub, app: &App, progress: impl Fn(u64)) -> Result<()> {
+fn put_in_place(hub: &Hub, app: &App, version: Option<&str>, progress: impl Fn(u64)) -> Result<()> {
     let _one = hub.busy.lock().unwrap_or_else(|e| e.into_inner());
     hub.stop.store(false, Ordering::Relaxed);
     let own = app.repo == HUB;
@@ -116,7 +122,7 @@ fn put_in_place(hub: &Hub, app: &App, progress: impl Fn(u64)) -> Result<()> {
         None => Ok(()),
     };
     check()?;
-    let release = hub.github.newest(app.repo)?.ok_or_else(|| Error::new("There is no release yet."))?;
+    let release = hub.github.all(app.repo)?.into_iter().find(|r| version.is_none_or(|v| v == r.version)).ok_or_else(|| Error::new("There is no release yet."))?;
     static COUNT: AtomicU32 = AtomicU32::new(0);
     let folder = std::env::temp_dir().join(format!("smithy-hub-{}-{}", std::process::id(), COUNT.fetch_add(1, Ordering::Relaxed)));
     std::fs::create_dir_all(&folder)?;
@@ -155,6 +161,38 @@ pub fn cancel(hub: State<'_, Hub>) {
 pub async fn open_app(repo: String, hub: State<'_, Hub>) -> Result<()> {
     let (app, places) = (known(&repo)?, hub.places.clone());
     aside(move || apps::open(&places, app)).await?
+}
+
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Target {
+    repo: &'static str,
+    name: &'static str,
+}
+
+/// The apps that open every one of `files`. They said so when they were last open.
+#[tauri::command]
+pub async fn targets(files: Vec<PathBuf>, hub: State<'_, Hub>) -> Result<Vec<Target>> {
+    let places = hub.places.clone();
+    aside(move || targets_for(&places, &files)).await
+}
+
+fn targets_for(places: &Places, files: &[PathBuf]) -> Vec<Target> {
+    let found = suite::targets(&places.notes, HUB, files);
+    let apps = catalog::APPS.iter().filter(|a| found.iter().any(|e| e.id == a.note));
+    apps.map(|a| Target { repo: a.repo, name: a.name }).collect()
+}
+
+#[tauri::command]
+pub async fn send_files(repo: String, files: Vec<PathBuf>, hub: State<'_, Hub>) -> Result<()> {
+    let (app, places) = (known(&repo)?, hub.places.clone());
+    aside(move || hand_over(&places, app, &files)).await?
+}
+
+fn hand_over(places: &Places, app: &App, files: &[PathBuf]) -> Result<()> {
+    if files.iter().any(|f| !f.is_file()) {
+        return Err(Error::new("The file is no longer there."));
+    }
+    Ok(suite::send(&places.notes, HUB, app.note, files)?)
 }
 
 #[tauri::command]
@@ -203,7 +241,7 @@ mod tests {
         assert!(apps::open(&hub.places, app).is_err());
 
         let steps = std::cell::RefCell::new(Vec::new());
-        put_in_place(&hub, app, |p| steps.borrow_mut().push(p)).unwrap();
+        put_in_place(&hub, app, None, |p| steps.borrow_mut().push(p)).unwrap();
         assert_eq!(*steps.borrow(), [100, 101]);
         let found = apps::installed(&hub.places, app).unwrap();
         assert_eq!(found.version, "1.2.0");
@@ -220,15 +258,36 @@ mod tests {
         }
         assert!(log.exists(), "it was not started");
 
+        // Back to the version before, and forward again.
+        assert_eq!(look(&hub, app).unwrap().unwrap().previous.as_deref(), Some("1.1.0"));
+        put_in_place(&hub, app, Some("1.1.0"), |_| ()).unwrap();
+        assert_eq!(apps::installed(&hub.places, app).unwrap().version, "1.1.0");
+        let now = look(&hub, app).unwrap().unwrap();
+        assert!(now.wanted && now.previous.is_none());
+        assert!(put_in_place(&hub, app, Some("0.9.0"), |_| ()).is_err());
+
         // An older copy the user keeps elsewhere is replaced where it is.
         let own = tmp.path().join("My apps/pdf.AppImage");
         std::fs::create_dir_all(own.parent().unwrap()).unwrap();
         std::fs::write(&own, "old").unwrap();
         suite::write_entry(&hub.places.notes, &suite::Entry { id: app.note.into(), name: "x".into(), path: own.clone(), opens: vec!["pdf".into()], version: String::new() }).unwrap();
         assert!(look(&hub, app).unwrap().unwrap().wanted, "unknown version");
-        put_in_place(&hub, app, |_| ()).unwrap();
+        put_in_place(&hub, app, None, |_| ()).unwrap();
         assert_eq!(std::fs::read(&own).unwrap(), program.as_bytes());
         assert_eq!(hub.places.note(app).unwrap().opens, ["pdf"]);
+
+        let file = tmp.path().join("a.PDF");
+        assert_eq!(targets_for(&hub.places, std::slice::from_ref(&file)), [Target { repo: "pdf-smithy", name: "PDF Smithy" }]);
+        assert!(targets_for(&hub.places, &["a.mp4".into()]).is_empty());
+        assert!(hand_over(&hub.places, app, std::slice::from_ref(&file)).unwrap_err().message.contains("no longer"));
+        std::fs::write(&file, "x").unwrap();
+        std::fs::remove_file(&log).unwrap();
+        hand_over(&hub.places, app, &[file]).unwrap();
+        for _ in 0..200 {
+            if log.exists() { break; }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        assert!(log.exists(), "it was not started with the file");
 
         apps::remove(&hub.places, app).unwrap();
         assert!(!own.exists() && !menu.exists() && apps::installed(&hub.places, app).is_none());
@@ -242,7 +301,7 @@ mod tests {
         let old = tmp.path().join("cut.AppImage");
         std::fs::write(&old, "old").unwrap();
         suite::write_entry(&hub.places.notes, &suite::Entry { id: app.note.into(), name: "x".into(), path: old.clone(), opens: vec![], version: "1.0.0".into() }).unwrap();
-        assert!(put_in_place(&hub, app, |_| ()).is_err());
+        assert!(put_in_place(&hub, app, None, |_| ()).is_err());
         assert_eq!(std::fs::read(&old).unwrap(), b"old");
         assert_eq!(apps::installed(&hub.places, app).unwrap().version, "1.0.0");
     }

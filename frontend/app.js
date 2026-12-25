@@ -51,6 +51,12 @@ function buttonsOf(app) {
   if (app.percent !== undefined) return [button(t("Cancel"), () => invoke("cancel"))];
   if (app.waiting) return [button(t("Cancel"), () => { app.waiting = false; draw(app); })];
   if (app.restart) return [button(t("Restart"), () => invoke("restart").catch((e) => fail(app, e)), "primary")];
+  if (app.goingBack) {
+    return [
+      button(t("Keep"), () => { app.goingBack = false; draw(app); }),
+      button(t("Go back to {version}", { version: app.newest.previous }), () => install(app, app.newest.previous), "danger"),
+    ];
+  }
   if (app.asking) {
     return [
       button(t("Keep"), () => { app.asking = false; draw(app); }),
@@ -65,6 +71,23 @@ function buttonsOf(app) {
   return found;
 }
 
+/** What is new, in the language of the page if there is a text in it. */
+const newsOf = (app) => (language === "de" && app.newest?.news.de.length ? app.newest.news.de : app.newest?.news.en) ?? [];
+
+/** Small buttons below the state: what is new, and back to the version before. */
+function linksOf(app) {
+  if (busy(app) || app.restart || app.asking || app.goingBack) return [];
+  const link = (text, act, more) => element("button", { type: "button", className: "link", onclick: act, ...more }, text);
+  const found = [];
+  if (newsOf(app).length) {
+    found.push(link(t("What's new in {version}", { version: app.newest.version }), () => { app.reading = !app.reading; draw(app); }, { ariaExpanded: String(!!app.reading) }));
+  }
+  if (app.installed && app.newest?.previous) {
+    found.push(link(t("Go back to {version}", { version: app.newest.previous }), () => { app.goingBack = true; draw(app); }));
+  }
+  return found;
+}
+
 /** Draws one row, and keeps the keyboard where it was. */
 function draw(app) {
   const [state, look] = stateOf(app);
@@ -73,8 +96,10 @@ function draw(app) {
     element("div", {},
       element("h2", {}, app.name),
       element("p", { className: "what" }, t(ABOUT[app.repo])),
-      element("p", { className: `state ${look}` }, state)),
+      element("p", { className: `state ${look}` }, state),
+      element("div", { className: "links" }, ...linksOf(app))),
     element("div", { className: "buttons" }, ...buttonsOf(app)));
+  if (app.reading && newsOf(app).length) row.append(element("ul", { className: "news" }, ...newsOf(app).map((line) => element("li", {}, line))));
   if (app.percent !== undefined) row.append(element("progress", { max: 100, value: Math.min(app.percent, 100) }));
   const focused = app.row?.contains(document.activeElement);
   if (app.row) app.row.replaceWith(row);
@@ -130,16 +155,17 @@ async function check() {
   drawTop();
 }
 
-function install(app) {
+/** Installs `version`, or the newest one. */
+function install(app, version) {
   if (busy(app)) return line;
-  Object.assign(app, { waiting: true, error: undefined, asking: false });
+  Object.assign(app, { waiting: true, error: undefined, asking: false, goingBack: false });
   draw(app);
   line = line.then(async () => {
     if (!app.waiting) return; // cancelled while it waited
     Object.assign(app, { waiting: false, percent: 0 });
     draw(app);
     try {
-      await invoke("install", { repo: app.repo });
+      await invoke("install", { repo: app.repo, version });
       app.restart = app.repo === HUB;
       app.percent = undefined;
       await refresh();
@@ -192,7 +218,7 @@ $("check").onclick = check;
 $("all").onclick = () => {
   // This app last: on Windows it closes for its own update.
   const wanted = [...apps.values()].filter((a) => wantsUpdate(a) && !busy(a) && !a.restart);
-  wanted.sort((a, b) => (a.repo === HUB) - (b.repo === HUB)).forEach(install);
+  wanted.sort((a, b) => (a.repo === HUB) - (b.repo === HUB)).forEach((a) => install(a));
 };
 listen("progress", ({ payload }) => {
   const app = apps.get(payload.repo);
@@ -200,6 +226,37 @@ listen("progress", ({ payload }) => {
   app.percent = payload.percent;
   draw(app);
 });
+// ---- files dropped on the window
+
+const openWith = $("open-with");
+
+async function offer(files) {
+  if (!files.length) return;
+  const found = await invoke("targets", { files });
+  const name = files[0].split(/[\\/]/).pop();
+  $("open-with-files").textContent = files.length === 1 ? name : t("{name} and {n} more", { name, n: files.length - 1 });
+  $("open-with-apps").replaceChildren(...(found.length ? found.map((app) => element("button", {
+    type: "button", className: "choice", onclick: () => send(app, files),
+  }, element("img", { src: `icons/${app.repo}.svg`, alt: "" }), app.name))
+    : [element("p", {}, t("No installed app opens this. A new app is offered here once it has been opened."))]));
+  if (!openWith.open) openWith.showModal();
+}
+
+async function send(app, files) {
+  try {
+    await invoke("send_files", { repo: app.repo, files });
+    openWith.close();
+  } catch (e) {
+    $("open-with-apps").replaceChildren(element("p", { className: "state error" }, tb(e?.message ?? e)));
+  }
+}
+
+window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {
+  if (payload.type === "enter") $("drop").hidden = false;
+  else if (payload.type !== "over") $("drop").hidden = true;
+  if (payload.type === "drop") offer(payload.paths);
+});
+
 // Apps may have been opened, moved or removed meanwhile.
 let last = Date.now();
 window.addEventListener("focus", () => {
