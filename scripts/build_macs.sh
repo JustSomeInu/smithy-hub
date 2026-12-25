@@ -4,6 +4,12 @@
 #   build_macs.sh                       all eight
 #   build_macs.sh pdf-smithy cut-smithy only these
 #   build_macs.sh --version 1.0.1 pdf-smithy   only this version, whatever else is there
+#   build_macs.sh --certificate         make the signing certificate, once, and try it
+#
+# All versions are signed with the same certificate of our own, so that macOS takes a new
+# version for the same app and keeps the permissions it was given. It is no certificate of
+# Apple: the warning at the first start stays. It lies in the folder "Smithy Signing" in
+# ~/Library/Application Support. Without that folder, permissions have to be given anew.
 #
 # Needs only Apple's command line tools (xcode-select --install). Everything else is
 # downloaded into /Users/Shared/smithy-build, away from the home folder, so that no
@@ -12,7 +18,8 @@
 set -uo pipefail
 
 main() {
-  local version="*"
+  local version="*" only_certificate=""
+  if [ "${1:-}" = --certificate ]; then only_certificate=yes; shift; fi
   if [ "${1:-}" = --version ]; then version="$2"; shift 2; fi
   local root=/Users/Shared/smithy-build out="$HOME/Desktop/Smithy DMGs" owner=JustSomeInu
   local all="smithy-hub pdf-smithy image-smithy shrink-smithy download-smithy cut-smithy record-smithy audio-smithy"
@@ -25,6 +32,14 @@ main() {
     echo "  xcode-select --install"
     exit 1
   fi
+  user_home="$HOME" signing="$HOME/Library/Application Support/Smithy Signing" keychain=""
+  if [ -n "$only_certificate" ]; then try_certificate; exit; fi
+  if [ ! -s "$signing/key.pem" ] || [ ! -s "$signing/cert.pem" ]; then
+    echo "The signing certificate is missing. Run this once with --certificate, or put back the folder:"
+    echo "  $signing"
+    exit 1
+  fi
+
   # Keep the Mac awake while this runs.
   caffeinate -i -w $$ &
 
@@ -39,6 +54,9 @@ main() {
 
   echo "Getting the build tools ready ..."
   tools > logs/tools.log 2>&1 || { tail -n 20 logs/tools.log; echo "The build tools could not be downloaded."; exit 1; }
+
+  trap close_keychain EXIT
+  open_keychain > logs/signing.log 2>&1 || { tail -n 20 logs/signing.log; echo "The certificate could not be used."; exit 1; }
 
   local app name failed=()
   [ $# -gt 0 ] || set -- $all
@@ -150,10 +168,138 @@ build() {
   dmg="$(find "$folder" -maxdepth 1 -name "*_${version}_aarch64.dmg")"
   echo "Checking $dmg"
   [ -f "$dmg" ]
+  sign_image "$dmg" "$name"
   check "$dmg" "$name"
   local file; file="$(basename "$dmg" | tr ' ' '-')"
   cp "$dmg" "$out/.$file.part"
   mv "$out/.$file.part" "$out/$file"
+}
+
+# ---- signing ----
+
+make_certificate() {
+  mkdir -p "$signing" && chmod 700 "$signing" || return 1
+  cat > "$signing/new.conf" <<'EOF'
+[req]
+distinguished_name = name
+x509_extensions = use
+prompt = no
+[name]
+CN = Smithy Apps
+[use]
+basicConstraints = critical, CA:false
+keyUsage = critical, digitalSignature
+extendedKeyUsage = critical, codeSigning
+EOF
+  (umask 077 && openssl req -x509 -newkey rsa:2048 -nodes -sha256 -days 7300 -config "$signing/new.conf" \
+    -keyout "$signing/new.key" -out "$signing/new.cert") || return 1
+  rm "$signing/new.conf"
+  mv "$signing/new.key" "$signing/key.pem" && mv "$signing/new.cert" "$signing/cert.pem"
+}
+
+# A keychain of its own for as long as this runs. HOME has to be the real one for "security".
+open_keychain() {
+  local pass; pass="$(openssl rand -hex 16)"
+  keychain="$TMPDIR/smithy-signing-$$.keychain-db"
+  identity="$(openssl x509 -in "$signing/cert.pem" -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')"
+  [ ${#identity} = 40 ] || return 1
+  HOME="$user_home" security create-keychain -p "$pass" "$keychain" &&
+    HOME="$user_home" security set-keychain-settings "$keychain" &&
+    HOME="$user_home" security unlock-keychain -p "$pass" "$keychain" || return 1
+  local p12="$TMPDIR/smithy-signing-$$.p12"
+  (umask 077 && openssl pkcs12 -export -inkey "$signing/key.pem" -in "$signing/cert.pem" -name "Smithy Apps" \
+    -passout "pass:$pass" -out "$p12") &&
+    HOME="$user_home" security import "$p12" -k "$keychain" -f pkcs12 -P "$pass" -T /usr/bin/codesign
+  local result=$?
+  rm -f "$p12"
+  [ $result = 0 ] || return 1
+  HOME="$user_home" security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$keychain" > /dev/null
+}
+
+# Deleting it also takes it off the list of keychains.
+close_keychain() {
+  if [ -n "$keychain" ] && [ -e "$keychain" ]; then HOME="$user_home" security delete-keychain "$keychain"; fi
+}
+
+# Only the app itself: the programs in it are signed already, some by their makers.
+sign_app() {
+  sign_with "$1" && return
+  # Some versions of macOS find only keychains on the user's list.
+  local list=() line
+  while IFS= read -r line; do
+    line="${line#*\"}"; line="${line%\"*}"
+    if [ -n "$line" ] && [ "$line" != "$keychain" ]; then list+=("$line"); fi
+  done < <(HOME="$user_home" security list-keychains -d user)
+  HOME="$user_home" security list-keychains -d user -s ${list[@]+"${list[@]}"} "$keychain" && sign_with "$1"
+}
+
+sign_with() {
+  HOME="$user_home" codesign --force --timestamp=none --preserve-metadata=entitlements \
+    --keychain "$keychain" --sign "$identity" "$1"
+}
+
+# Signs the app in a disk image and packs the image again, with the same contents.
+sign_image() {
+  local mount="$TMPDIR/unsigned" stage="$TMPDIR/signed" item
+  rm -rf "${TMPDIR:?}/signed" "${TMPDIR:?}/signed.dmg"
+  mkdir "$stage"
+  hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$1"
+  for item in "$mount"/* "$mount/.DS_Store" "$mount/.VolumeIcon.icns" "$mount/.background"; do
+    if [ -L "$item" ]; then cp -P "$item" "$stage/"; elif [ -e "$item" ]; then ditto "$item" "$stage/$(basename "$item")"; fi
+  done
+  hdiutil detach "$mount"
+  sign_app "$stage/$2.app"
+  hdiutil create -volname "$2" -srcfolder "$stage" -format UDZO -ov "$TMPDIR/signed.dmg"
+  mv "$TMPDIR/signed.dmg" "$1"
+  rm -rf "${TMPDIR:?}/signed"
+}
+
+# Makes the certificate if there is none, and signs two versions of a tiny app with it:
+# the second has to pass for the first.
+try_certificate() {
+  if [ -s "$signing/key.pem" ] && [ -s "$signing/cert.pem" ]; then
+    echo "✓ The certificate is already there"
+  else
+    make_certificate > /dev/null 2>&1 || { echo "✗ The certificate could not be made."; return 1; }
+    echo "✓ The certificate is made"
+  fi
+  TMPDIR="$(mktemp -d)" || return 1
+  export TMPDIR
+  trap 'close_keychain; rm -rf "${TMPDIR:?}"' EXIT
+  if (set -e; try_signing) > "$TMPDIR/log" 2>&1; then
+    echo "✓ macOS takes a new version for the same app"
+    echo
+    echo "It works. Keep this folder, and never share it: $signing"
+  else
+    echo "✗ Signing did not work. Please send this:"
+    tail -n 25 "$TMPDIR/log"
+    return 1
+  fi
+}
+
+try_signing() {
+  trap close_keychain EXIT
+  open_keychain || exit 1
+  local n app rule
+  for n in 1 2; do
+    app="$TMPDIR/$n/Test.app/Contents"
+    mkdir -p "$app/MacOS"
+    echo "int main(void) { return $n - $n; } const char version[] = \"$n\";" > "$TMPDIR/$n.c"
+    xcrun clang -o "$app/MacOS/test" "$TMPDIR/$n.c"
+    cat > "$app/Info.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>smithy.signing.test</string>
+<key>CFBundleExecutable</key><string>test</string><key>CFBundleVersion</key><string>$n</string>
+<key>CFBundlePackageType</key><string>APPL</string></dict></plist>
+EOF
+    sign_app "$TMPDIR/$n/Test.app" || exit 1
+    codesign --verify --strict --verbose=2 "$TMPDIR/$n/Test.app" || exit 1
+    "$app/MacOS/test" || exit 1
+  done
+  rule="$(codesign -d -r- "$TMPDIR/1/Test.app" 2>/dev/null | sed -n 's/^.*designated => //p')"
+  echo "Rule: $rule"
+  case "$rule" in *certificate*) ;; *) exit 1 ;; esac
+  codesign --verify --strict -R="$rule" "$TMPDIR/2/Test.app" || exit 1
 }
 
 # The finished image: opens, is signed for this chip, and holds nothing private.
@@ -161,6 +307,10 @@ check() {
   local mount="$TMPDIR/check" text bad=0
   hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$1"
   codesign --verify --deep --strict "$mount/$2.app" || bad=1
+  if ! grep -qi "certificate.*$identity" <<< "$(codesign -d -r- "$mount/$2.app" 2>&1)"; then
+    echo "Not signed with the certificate."
+    bad=1
+  fi
   case "$(file "$mount/$2.app/Contents/MacOS/"*)" in *arm64*) ;; *) bad=1 ;; esac
   for text in "${private[@]}"; do
     if [ ${#text} -ge 5 ] && grep -rqaF -- "$text" "$mount/$2.app"; then
