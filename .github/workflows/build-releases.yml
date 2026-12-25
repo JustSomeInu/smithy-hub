@@ -78,6 +78,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
+      # An old Ubuntu on purpose: the AppImage starts only on systems at least as new.
       # No macOS build if someone already attached the .dmg to the release (see the draft job).
       matrix:
         include: >-
@@ -85,7 +86,7 @@ jobs:
           needs.draft.outputs.dmg != 'attached' &&
           '{"name": "macOS", "os": "macos-latest", "bundles": "dmg"},' || '',
           '{"name": "Windows", "os": "windows-latest", "bundles": "nsis"}',
-          '{"name": "Linux", "os": "ubuntu-latest", "bundles": "appimage"}')) }}
+          '{"name": "Linux", "os": "ubuntu-22.04", "bundles": "appimage"}')) }}
     env:
       # linuxdeploy runs as an AppImage itself; avoid needing FUSE on the runner,
       # and skip its strip step, which fails on newer toolchains' binaries.
