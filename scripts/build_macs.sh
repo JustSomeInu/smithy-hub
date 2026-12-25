@@ -141,8 +141,11 @@ build() {
       grep -q '"sidecar": true' selftest.json ;;
     *) echo "Unknown app: $app"; return 1 ;;
   esac
-  dmg="$(find src-tauri/target/release/bundle/dmg dist -maxdepth 1 -name '*_aarch64.dmg' 2>/dev/null | head -n1)"
-  [ -n "$dmg" ]
+  local folder=src-tauri/target/release/bundle/dmg
+  if [ "$app" = record-smithy ]; then folder=dist; fi
+  dmg="$(find "$folder" -maxdepth 1 -name '*_aarch64.dmg')"
+  echo "Checking $dmg"
+  [ -f "$dmg" ]
   check "$dmg" "$name"
   local file; file="$(basename "$dmg" | tr ' ' '-')"
   cp "$dmg" "$out/.$file.part"
