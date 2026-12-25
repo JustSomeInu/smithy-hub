@@ -5,6 +5,9 @@
 # Smithy Hub goes first. The others follow only when its release is complete.
 # Asks once to sign in to GitHub, and forgets the sign-in at the end.
 # Running it again goes on where it stopped.
+#
+#   publish_all.sh --again smithy-hub audio-smithy
+# takes these releases down and makes them anew from main, with the same disk images.
 set -uo pipefail
 
 main() {
@@ -12,7 +15,8 @@ main() {
   local gh_sum=1d64e18a3b08c9c22109179b4c7e71efee59851afdcf36a67f0dbedbb77dc509
   local apps=(smithy-hub pdf-smithy image-smithy shrink-smithy download-smithy cut-smithy record-smithy audio-smithy)
   local titles=("Smithy Hub" "PDF Smithy" "Image Smithy" "Shrink Smithy" "Download Smithy" "Cut Smithy" "Record Smithy" "Audio Smithy")
-  local i file
+  local i file again=" "
+  if [ "${1:-}" = --again ]; then shift; again=" $* "; fi
 
   # Everything has to be there before anything is published.
   for i in "${!apps[@]}"; do
@@ -39,6 +43,7 @@ main() {
   fi
 
   for i in "${!apps[@]}"; do
+    case "$again" in *" ${apps[$i]} "*) take_down "${apps[$i]}" "${titles[$i]}" || exit 1 ;; esac
     publish "${apps[$i]}" "${titles[$i]}" || exit 1
     if [ "$i" = 0 ]; then finished "${apps[0]}" || exit 1; fi
   done
@@ -57,6 +62,13 @@ publish() {
     echo "✗ $2 failed. Running this again goes on from here."
     return 1
   fi
+}
+
+take_down() {
+  gh release view "$tag" --repo "$owner/$1" >/dev/null 2>&1 || return 0
+  gh release delete "$tag" --repo "$owner/$1" --yes --cleanup-tag || { echo "✗ $2 could not be taken down."; return 1; }
+  echo "… $2 is taken down, to be made anew"
+  sleep "${PAUSE:-5}"
 }
 
 # Waits up to an hour until the release is public with its four files.
