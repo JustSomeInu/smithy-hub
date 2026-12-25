@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publishes version 1.0.0 of all Smithy apps with the disk images that build_macs.sh made.
+# Publishes all Smithy apps with the disk images that build_macs.sh made.
 # GitHub then builds the Windows and Linux files and finishes each release.
 #
 # Smithy Hub goes first. The others follow only when its release is complete.
@@ -8,6 +8,9 @@
 #
 #   publish_all.sh --again smithy-hub audio-smithy
 # takes these releases down and makes them anew from main, with the same disk images.
+#
+#   publish_all.sh --version 1.0.1 audio-smithy
+# publishes this version of only these apps.
 set -uo pipefail
 
 main() {
@@ -15,11 +18,19 @@ main() {
   local gh_sum=1d64e18a3b08c9c22109179b4c7e71efee59851afdcf36a67f0dbedbb77dc509
   local apps=(smithy-hub pdf-smithy image-smithy shrink-smithy download-smithy cut-smithy record-smithy audio-smithy)
   local titles=("Smithy Hub" "PDF Smithy" "Image Smithy" "Shrink Smithy" "Download Smithy" "Cut Smithy" "Record Smithy" "Audio Smithy")
-  local i file again=" "
+  local i file again=" " only=""
   if [ "${1:-}" = --again ]; then shift; again=" $* "; fi
+  if [ "${1:-}" = --version ]; then
+    tag="v$2"; shift 2; only=" $* "
+    [ $# -gt 0 ] || { echo "Say which apps."; exit 1; }
+    for i in "$@"; do
+      case " ${apps[*]} " in *" $i "*) ;; *) echo "Unknown app: $i"; exit 1 ;; esac
+    done
+  fi
 
   # Everything has to be there before anything is published.
   for i in "${!apps[@]}"; do
+    wanted "${apps[$i]}" || continue
     file=$(dmg "${titles[$i]}")
     [ -s "$file" ] || { echo "Missing: $file"; exit 1; }
   done
@@ -43,13 +54,16 @@ main() {
   fi
 
   for i in "${!apps[@]}"; do
+    wanted "${apps[$i]}" || continue
     case "$again" in *" ${apps[$i]} "*) take_down "${apps[$i]}" "${titles[$i]}" || exit 1 ;; esac
     publish "${apps[$i]}" "${titles[$i]}" || exit 1
     if [ "$i" = 0 ]; then finished "${apps[0]}" || exit 1; fi
   done
   echo
-  echo "All eight are handed in. GitHub finishes them on its own; this window can be closed."
+  echo "Everything is handed in. GitHub finishes the rest on its own; this window can be closed."
 }
+
+wanted() { case "${only:- $1 }" in *" $1 "*) ;; *) return 1 ;; esac; }
 
 dmg() { echo "$dmgs/${1// /-}_${tag#v}_aarch64.dmg"; }
 

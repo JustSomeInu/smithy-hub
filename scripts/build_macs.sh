@@ -3,6 +3,7 @@
 #
 #   build_macs.sh                       all eight
 #   build_macs.sh pdf-smithy cut-smithy only these
+#   build_macs.sh --version 1.0.1 pdf-smithy   only this version, whatever else is there
 #
 # Needs only Apple's command line tools (xcode-select --install). Everything else is
 # downloaded into /Users/Shared/smithy-build, away from the home folder, so that no
@@ -11,6 +12,8 @@
 set -uo pipefail
 
 main() {
+  local version="*"
+  if [ "${1:-}" = --version ]; then version="$2"; shift 2; fi
   local root=/Users/Shared/smithy-build out="$HOME/Desktop/Smithy DMGs" owner=JustSomeInu
   local all="smithy-hub pdf-smithy image-smithy shrink-smithy download-smithy cut-smithy record-smithy audio-smithy"
   local rust=1.100.1 node=v22.24.0 cmake=4.1.2 handbrake=1.11.2
@@ -41,7 +44,8 @@ main() {
   [ $# -gt 0 ] || set -- $all
   for app in "$@"; do
     name=$(title "$app")
-    if ls "$out/${name// /-}"_*_aarch64.dmg >/dev/null 2>&1; then echo "✓ $name is already there"; continue; fi
+    # shellcheck disable=SC2086 # without --version, any version counts
+    if ls "$out/${name// /-}"_$version"_aarch64.dmg" >/dev/null 2>&1; then echo "✓ $name is already there"; continue; fi
     echo "… $name (started $(date +%H:%M))"
     # In a subshell, so that one failure does not stop the others. Not directly in the "if":
     # there, bash would ignore -e.
@@ -143,7 +147,7 @@ build() {
   esac
   local folder=src-tauri/target/release/bundle/dmg
   if [ "$app" = record-smithy ]; then folder=dist; fi
-  dmg="$(find "$folder" -maxdepth 1 -name '*_aarch64.dmg')"
+  dmg="$(find "$folder" -maxdepth 1 -name "*_${version}_aarch64.dmg")"
   echo "Checking $dmg"
   [ -f "$dmg" ]
   check "$dmg" "$name"
