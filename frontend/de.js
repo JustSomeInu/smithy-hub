@@ -13,8 +13,8 @@ const DE = {
   "Make videos smaller": "Videos verkleinern",
   "Save videos and music from the web": "Videos und Musik aus dem Netz speichern",
   "Cut and join videos without losing quality": "Videos ohne Qualitätsverlust schneiden und verbinden",
-  "Record the screen as video or GIF": "Bildschirm als Video oder GIF aufnehmen",
-  "Record and edit sound": "Ton aufnehmen und bearbeiten",
+  "Record the screen as video, GIF or picture": "Bildschirm als Video, GIF oder Bild aufnehmen",
+  "Record and edit sound, turn speech into text": "Ton aufnehmen und bearbeiten, Sprache zu Text machen",
   "This app": "Diese App",
 
   // Files dropped on the window

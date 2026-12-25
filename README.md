@@ -11,8 +11,8 @@
 | [Shrink Smithy](https://github.com/JustSomeInu/shrink-smithy) | Make videos smaller |
 | [Download Smithy](https://github.com/JustSomeInu/download-smithy) | Save videos and music from the web |
 | [Cut Smithy](https://github.com/JustSomeInu/cut-smithy) | Cut and join videos without losing quality |
-| [Record Smithy](https://github.com/JustSomeInu/record-smithy) | Record the screen as video or GIF |
-| [Audio Smithy](https://github.com/JustSomeInu/audio-smithy) | Record and edit sound |
+| [Record Smithy](https://github.com/JustSomeInu/record-smithy) | Record the screen as video, GIF or picture |
+| [Audio Smithy](https://github.com/JustSomeInu/audio-smithy) | Record and edit sound, turn speech into text |
 
 The hub is optional: every app also works, installs and updates without it. It needs no account and
 does nothing in the background.

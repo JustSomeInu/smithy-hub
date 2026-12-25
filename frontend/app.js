@@ -11,8 +11,8 @@ const ABOUT = {
   "shrink-smithy": N("Make videos smaller"),
   "download-smithy": N("Save videos and music from the web"),
   "cut-smithy": N("Cut and join videos without losing quality"),
-  "record-smithy": N("Record the screen as video or GIF"),
-  "audio-smithy": N("Record and edit sound"),
+  "record-smithy": N("Record the screen as video, GIF or picture"),
+  "audio-smithy": N("Record and edit sound, turn speech into text"),
   "smithy-hub": N("This app"),
 };
 
