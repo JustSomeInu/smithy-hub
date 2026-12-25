@@ -34,6 +34,17 @@ impl Hub {
     }
 }
 
+/// The folder the apps share.
+pub fn notes() -> Option<PathBuf> {
+    Places::of_user().ok().map(|p| p.notes)
+}
+
+/// The language of all apps in which none was chosen. Any other word follows the system.
+#[tauri::command]
+pub fn set_language(language: String, hub: State<'_, Hub>) -> Result<()> {
+    Ok(suite::set_language(&hub.places.notes, Some(language.as_str()).filter(|l| ["en", "de"].contains(l)))?)
+}
+
 #[derive(Serialize)]
 pub struct Row {
     repo: &'static str,

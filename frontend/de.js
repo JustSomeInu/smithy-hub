@@ -3,6 +3,9 @@
 // German texts by their English original, see i18n.js. One entry per line.
 const DE = {
   // Page
+  "Automatic": "Automatisch",
+  "Language of all apps": "Sprache aller Apps",
+  "For all Smithy apps, from their next start. An app with a language of its own keeps it.": "Für alle Smithy-Apps, ab ihrem nächsten Start. Eine App mit eigener Sprachwahl behält diese.",
   "Check for updates": "Nach Updates suchen",
   "Every download is checked against the published checksum before it is installed. Settings and files stay when an app is removed.": "Jeder Download wird vor dem Installieren mit der veröffentlichten Prüfsumme verglichen. Einstellungen und Dateien bleiben erhalten, wenn eine App entfernt wird.",
   "Combine, shrink, redact and read PDFs": "PDFs zusammenfügen, verkleinern, schwärzen und lesen",

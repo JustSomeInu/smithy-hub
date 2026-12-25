@@ -174,6 +174,20 @@ async function remove(app) {
   }
 }
 
+$("language").value = window.SMITHY_LANGUAGE || "auto";
+$("language").onchange = async () => {
+  const wanted = $("language").value;
+  try {
+    await invoke("set_language", { language: wanted });
+    window.SMITHY_LANGUAGE = wanted === "auto" ? "" : wanted;
+    setLanguage("auto");
+    apps.forEach(draw);
+  } catch (e) {
+    $("language").value = window.SMITHY_LANGUAGE || "auto";
+    $("notice").textContent = tb(e?.message ?? e);
+    $("notice").hidden = false;
+  }
+};
 $("check").onclick = check;
 $("all").onclick = () => {
   // This app last: on Windows it closes for its own update.

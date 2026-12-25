@@ -31,6 +31,9 @@ fn used() -> BTreeSet<String> {
     let mut found = find(r#"\b[tN]\("([^"]*)""#, &read("../frontend/app.js"));
     let page = read("../frontend/index.html");
     let body = page.split_once("<body>").unwrap().1.replace("smithy<span class=\"dim\">/</span>hub", "");
+    // Languages are named in themselves.
+    let body = body.replace(">English<", "><").replace(">Deutsch<", "><");
+    found.extend(find(r#"(?:title|aria-label)="([^"]+)""#, &body));
     found.extend(find(r">([^<>]*\p{L}[^<>]*)<", &body));
     // All systems, not only the one this runs on.
     for file in ["apps", "commands", "error", "releases", "linux", "macos", "windows"] {

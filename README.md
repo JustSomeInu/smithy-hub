@@ -42,6 +42,8 @@ The apps are not signed with a paid certificate, so macOS and Windows warn once.
 
 ## Good to know
 
+- The menu at the top sets the language of all Smithy apps: English, German, or that of the system.
+  An app in which a language was chosen keeps its own.
 - Every download is compared with the checksum GitHub keeps for it. A file that differs is deleted.
 - An app that is open is not replaced on macOS and Windows, so no unsaved work is lost.
 - Removing an app keeps its settings and your files.

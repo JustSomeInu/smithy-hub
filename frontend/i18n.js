@@ -47,9 +47,9 @@ function collectTexts(root) {
   visit(root);
 }
 
-/** `wanted`: "auto" follows the system, else "en" or "de". */
+/** `wanted`: "auto" follows Smithy Hub, then the system, else "en" or "de". */
 function setLanguage(wanted) {
-  const system = (navigator.languages?.[0] || navigator.language || "").toLowerCase();
+  const system = (window.SMITHY_LANGUAGE || navigator.languages?.[0] || navigator.language || "").toLowerCase();
   language = wanted === "de" || (wanted !== "en" && /^de\b/.test(system)) ? "de" : "en";
   document.documentElement.lang = language;
   for (const [set, key] of pageTexts) set(t(key));

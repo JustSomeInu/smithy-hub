@@ -30,6 +30,7 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }))
+        .plugin(tauri::plugin::Builder::<tauri::Wry>::new("language").js_init_script(suite::language_script(commands::notes())).build())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
             app.manage(commands::Hub::new()?);
@@ -43,6 +44,7 @@ pub fn run() {
             commands::open_app,
             commands::remove_app,
             commands::restart,
+            commands::set_language,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Smithy Hub");
