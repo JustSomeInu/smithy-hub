@@ -65,6 +65,7 @@ Weitere Einstellungen hat der Hub nicht.
 - Jeder Download wird mit der Prüfsumme bei GitHub verglichen. Stimmt sie nicht, wird die Datei gelöscht.
 - Eine geöffnete App wird unter macOS und Windows nicht ersetzt, damit keine Arbeit verloren geht.
 - Unter Linux kommen Apps nach `~/.local/share/smithy-apps` und ins Anwendungsmenü, unter macOS in die Programme, unter Windows nur zum angemeldeten Benutzer.
+- Bei Apps, die über das Menü oder den Hub gestartet werden, fragt AppImageLauncher nicht mehr nach dem Integrieren. Eine integrierte App wird gefunden, dort aktualisiert, wo sie liegt, und steht nur einmal im Menü.
 
 ## Datenschutz
 

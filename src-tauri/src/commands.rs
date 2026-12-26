@@ -70,8 +70,15 @@ fn known(repo: &str) -> Result<&'static App> {
 
 #[tauri::command]
 pub async fn list_apps(hub: State<'_, Hub>) -> Result<Vec<Row>> {
-    let places = hub.places.clone();
-    aside(move || catalog::APPS.iter().map(|a| Row { repo: a.repo, name: a.name, installed: state(&places, a) }).collect()).await
+    let hub = hub.inner().clone();
+    aside(move || {
+        // Not while an app is being installed.
+        if let Ok(_one) = hub.busy.try_lock() {
+            apps::tidy(&hub.places);
+        }
+        catalog::APPS.iter().map(|a| Row { repo: a.repo, name: a.name, installed: state(&hub.places, a) }).collect()
+    })
+    .await
 }
 
 #[derive(Debug, PartialEq, Serialize)]
@@ -249,7 +256,7 @@ mod tests {
         assert!(!look(&hub, app).unwrap().unwrap().wanted, "up to date");
         let menu = hub.places.data.join("applications/pdf-anvil.desktop");
         let text = std::fs::read_to_string(&menu).unwrap();
-        assert!(text.contains(&format!("Exec=\"{}\" %F\n", found.path.display())), "{text}");
+        assert!(text.contains(&format!("Exec=env APPIMAGELAUNCHER_DISABLE=1 \"{}\" %F\n", found.path.display())), "{text}");
 
         apps::open(&hub.places, app).unwrap();
         for _ in 0..200 {

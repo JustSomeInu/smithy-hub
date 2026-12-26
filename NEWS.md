@@ -1,16 +1,11 @@
 ### New
 
-- The language of all Smithy apps can be set in one place, at the top.
-- See what is new before updating an app.
-- Drop files on the window to open them in the right Smithy app.
-- Go back to the previous version of an app.
+- Linux: every app is in the menu only once, also after AppImageLauncher "integrated" it.
+- Linux: apps that were moved, renamed or deleted no longer leave dead menu entries.
 
 ### Neu
 
-- Die Sprache aller Smithy-Apps lässt sich oben an einer Stelle festlegen.
-- Vor dem Aktualisieren steht dabei, was neu ist.
-- Dateien im Fenster ablegen und in der passenden Smithy-App öffnen.
-- Zurück zur vorherigen Version einer App.
+- Linux: Jede App steht nur einmal im Menü, auch nach dem Integrieren mit AppImageLauncher.
+- Linux: Verschobene, umbenannte oder gelöschte Apps hinterlassen keine toten Menüeinträge mehr.
 
 <!-- end of news -->
-

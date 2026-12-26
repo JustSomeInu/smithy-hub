@@ -70,6 +70,8 @@ The hub has no other settings.
 - Removing an app keeps its settings and your files.
 - On Linux, apps go to `~/.local/share/smithy-apps` and into the application menu. An AppImage you
   keep elsewhere is found once it has been started, and is updated where it is.
+- AppImageLauncher does not ask to "integrate" apps started from the menu or the hub. An app that was
+  integrated is found, updated where it is, and shown in the menu once.
 - On macOS, apps go to Applications; on Windows, each is installed for your user only.
 
 ## Privacy

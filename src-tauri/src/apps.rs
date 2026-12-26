@@ -49,6 +49,17 @@ pub fn installed(places: &Places, app: &App) -> Option<Installed> {
     system::installed(places, app)
 }
 
+/// Puts menu entries and notes right after files were moved or deleted.
+pub fn tidy(places: &Places) {
+    #[cfg(target_os = "linux")]
+    for app in &crate::catalog::APPS {
+        // What can't be put right now is tried again next time.
+        let _ = system::tidy(places, app);
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = places;
+}
+
 /// Puts the downloaded `file` in place of an older version, if there is one.
 pub fn install(places: &Places, app: &App, version: &str, file: &Path) -> Result<()> {
     system::install(places, app, version, file)?;

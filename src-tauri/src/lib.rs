@@ -22,6 +22,9 @@ mod system;
 use tauri::Manager;
 
 pub fn run() {
+    // For the apps started from here, which inherit it.
+    #[cfg(target_os = "linux")]
+    std::env::set_var(system::NOT_AGAIN, "1");
     tauri::Builder::default()
         // First, so that a second copy ends before it does anything else.
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {

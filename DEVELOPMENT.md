@@ -4,6 +4,7 @@
 - `catalog.rs` lists the apps. `program` and `note` are their names from before the renaming and must not change: Windows, Linux menus and the shared notes know the apps by them.
 - `releases.rs` asks GitHub for the newest release, picks the file by the end of its name (`_aarch64.dmg`, `_x64-setup.exe`, `_amd64.AppImage`) and accepts it only if its SHA-256 is the one GitHub states.
 - `linux.rs`, `macos.rs`, `windows.rs` hold what differs per system; `apps.rs` what does not. Replace an app only after the new version is complete, so that a failure leaves the old one.
+- Linux menu entries: an app is shown once. If another program (AppImageLauncher) made an entry for the file, ours is kept with `NoDisplay`, because KDE finds a window's icon only by `<program>.desktop`. `linux::tidy` runs whenever the list is read and follows files that were moved, renamed or deleted.
 - Settings of an app are never touched. Never replace or remove an app that is running on macOS or Windows.
 - The language chosen here is a file in the shared folder (`suite.rs`). Every app follows it while its own choice is "Automatic".
 - `suite.rs` is shared between the apps and copied unchanged: change it in all of them or in none.
