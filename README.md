@@ -2,6 +2,8 @@
 
 **Installs, updates and opens the Smithy apps.** For macOS, Windows and Linux, in English and German.
 
+English · [Deutsch](README.de.md)
+
 ![Smithy Hub](assets/screenshot.webp)
 
 | App | What it does |
@@ -39,6 +41,21 @@ The apps are not signed with a paid certificate, so macOS and Windows warn once.
   scroll down to the note about Smithy Hub and choose **Open Anyway**.
 - **Windows:** when SmartScreen appears, choose **More info**, then **Run anyway**.
 - **Linux:** make the `.AppImage` executable (file properties, or `chmod +x`) and start it.
+
+## What the buttons do
+
+| Button | What it does |
+| --- | --- |
+| Check for updates | Asks GitHub for the newest version of every app. This also happens when the hub opens. |
+| Install, Update | Downloads the app, checks the file and installs it. |
+| Update all | Appears when two or more apps have an update, and installs them one after another. |
+| Open | Starts the app. |
+| What's new | Shows what a version brings, before you install it. |
+| Go back | Installs the version before the current one. Appears when there is one. |
+| Remove | Uninstalls the app, after asking. Its settings and your files stay. |
+| Language (at the top) | **Automatic** follows the system, or choose English or German for all apps. It applies at an app's next start. |
+
+The hub has no other settings.
 
 ## Good to know
 
