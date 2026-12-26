@@ -55,6 +55,10 @@ main() {
   echo "Getting the build tools ready ..."
   tools > logs/tools.log 2>&1 || { tail -n 20 logs/tools.log; echo "The build tools could not be downloaded."; exit 1; }
 
+  # An earlier run that was stopped may have left its images open.
+  local left
+  for left in unsigned check hbcli; do hdiutil detach -force "$TMPDIR/$left" >/dev/null 2>&1; done
+
   trap close_keychain EXIT
   open_keychain > logs/signing.log 2>&1 || { tail -n 20 logs/signing.log; echo "The certificate could not be used."; exit 1; }
 
