@@ -15,6 +15,7 @@
 | [Cut Smithy](https://github.com/JustSomeInu/cut-smithy/blob/main/README.de.md) | Videos ohne Qualitätsverlust schneiden und verbinden |
 | [Record Smithy](https://github.com/JustSomeInu/record-smithy/blob/main/README.de.md) | Bildschirm als Video, GIF oder Bild aufnehmen |
 | [Audio Smithy](https://github.com/JustSomeInu/audio-smithy/blob/main/README.de.md) | Ton aufnehmen und bearbeiten, Sprache zu Text machen |
+| [Rename Smithy](https://github.com/JustSomeInu/rename-smithy/blob/main/README.de.md) | Dateien umbenennen und sortieren, Fotos von Karten kopieren |
 
 Der Hub ist freiwillig: Jede App läuft, installiert und aktualisiert sich auch ohne ihn. Er braucht kein Konto und
 tut nichts im Hintergrund.

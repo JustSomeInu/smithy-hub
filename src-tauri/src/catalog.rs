@@ -7,7 +7,7 @@ pub struct App {
     pub repo: &'static str,
     pub name: &'static str,
     /// The program itself, which kept its name from before the apps were
-    /// renamed. Linux desktops match windows to their icon by it.
+    /// renamed, if it is that old. Linux desktops match windows to their icon by it.
     pub program: &'static str,
     /// Name of its note in the shared folder (suite.rs).
     pub note: &'static str,
@@ -21,7 +21,7 @@ macro_rules! app {
     };
 }
 
-pub static APPS: [App; 8] = [
+pub static APPS: [App; 9] = [
     app!("pdf-smithy", "PDF Smithy", "pdf-anvil", "pdf-anvil", "Office"),
     app!("image-smithy", "Image Smithy", "img-forge", "img-forge", "Graphics"),
     app!("shrink-smithy", "Shrink Smithy", "handbrake-gui", "handbrake-gui", "AudioVideo"),
@@ -29,6 +29,7 @@ pub static APPS: [App; 8] = [
     app!("cut-smithy", "Cut Smithy", "cut-forge", "cut-forge", "AudioVideo"),
     app!("record-smithy", "Record Smithy", "clip-forge", "clip-forge", "AudioVideo"),
     app!("audio-smithy", "Audio Smithy", "minimalist-audio-editor", "audio-editor", "AudioVideo"),
+    app!("rename-smithy", "Rename Smithy", "rename-smithy", "rename-smithy", "Utility"),
     app!("smithy-hub", "Smithy Hub", "smithy-hub", "smithy-hub", "Utility"),
 ];
 

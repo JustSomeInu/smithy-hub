@@ -13,6 +13,7 @@ const ABOUT = {
   "cut-smithy": N("Cut and join videos without losing quality"),
   "record-smithy": N("Record the screen as video, GIF or picture"),
   "audio-smithy": N("Record and edit sound, turn speech into text"),
+  "rename-smithy": N("Rename and sort files, copy photos from cards"),
   "smithy-hub": N("This app"),
 };
 

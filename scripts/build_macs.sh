@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the macOS disk images of all Smithy apps on a Mac with an Apple chip.
 #
-#   build_macs.sh                       all eight
+#   build_macs.sh                       all of them
 #   build_macs.sh pdf-smithy cut-smithy only these
 #   build_macs.sh --version 1.0.1 pdf-smithy   only this version, whatever else is there
 #   build_macs.sh --certificate         make the signing certificate, once, and try it
@@ -22,7 +22,7 @@ main() {
   if [ "${1:-}" = --certificate ]; then only_certificate=yes; shift; fi
   if [ "${1:-}" = --version ]; then version="$2"; shift 2; fi
   local root=/Users/Shared/smithy-build out="$HOME/Desktop/Smithy DMGs" owner=JustSomeInu
-  local all="smithy-hub pdf-smithy image-smithy shrink-smithy download-smithy cut-smithy record-smithy audio-smithy"
+  local all="smithy-hub pdf-smithy image-smithy shrink-smithy download-smithy cut-smithy record-smithy audio-smithy rename-smithy"
   local rust=1.100.1 node=v22.24.0 cmake=4.1.2 handbrake=1.11.2
   local node_sum=3c50870c74752340f1413be9b5005f1b1d71dbbe8e1a890a9425568614a75b5b
 
@@ -127,7 +127,7 @@ build() {
   git clone --depth 1 "https://github.com/$owner/$app" "$root/src/$app"
   cd "$root/src/$app"
   case "$app" in
-    smithy-hub)
+    smithy-hub | rename-smithy)
       (cd src-tauri && cargo test --locked)
       $tauri build --bundles dmg ;;
     pdf-smithy)

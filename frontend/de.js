@@ -15,6 +15,7 @@ const DE = {
   "Cut and join videos without losing quality": "Videos ohne Qualitätsverlust schneiden und verbinden",
   "Record the screen as video, GIF or picture": "Bildschirm als Video, GIF oder Bild aufnehmen",
   "Record and edit sound, turn speech into text": "Ton aufnehmen und bearbeiten, Sprache zu Text machen",
+  "Rename and sort files, copy photos from cards": "Dateien umbenennen und sortieren, Fotos von Karten kopieren",
   "This app": "Diese App",
 
   // Files dropped on the window

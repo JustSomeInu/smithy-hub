@@ -196,7 +196,7 @@ pub async fn send_files(repo: String, files: Vec<PathBuf>, hub: State<'_, Hub>) 
 }
 
 fn hand_over(places: &Places, app: &App, files: &[PathBuf]) -> Result<()> {
-    if files.iter().any(|f| !f.is_file()) {
+    if files.iter().any(|f| !f.exists()) {
         return Err(Error::new("The file is no longer there."));
     }
     Ok(suite::send(&places.notes, HUB, app.note, files)?)

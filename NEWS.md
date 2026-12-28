@@ -1,11 +1,12 @@
 ### New
 
-- Linux: every app is in the menu only once, also after AppImageLauncher "integrated" it.
-- Linux: apps that were moved, renamed or deleted no longer leave dead menu entries.
+- Rename Smithy is in the list: it renames and sorts files, and copies photos from memory cards.
+- Folders can be dropped on the window too.
 
 ### Neu
 
-- Linux: Jede App steht nur einmal im Menü, auch nach dem Integrieren mit AppImageLauncher.
-- Linux: Verschobene, umbenannte oder gelöschte Apps hinterlassen keine toten Menüeinträge mehr.
+- Rename Smithy ist in der Liste: benennt Dateien um, sortiert sie und kopiert Fotos von Speicherkarten.
+- Auch Ordner lassen sich im Fenster ablegen.
 
 <!-- end of news -->
+
