@@ -21,6 +21,17 @@
     <p class="notice" id="notice" role="status" hidden></p>
     <p class="hint">Drop files here to open them in the right app.</p>
     <ul id="list"></ul>
+    <section class="settings" aria-labelledby="settings-title">
+      <div>
+        <h2 id="settings-title">Settings of all apps</h2>
+        <p class="what">Keep them in a file, or take them to another computer. The file also holds folder names and watermark texts, but no logins, signatures or followed accounts.</p>
+        <p class="state error" id="settings-error" role="status" hidden></p>
+      </div>
+      <div class="buttons">
+        <button type="button" class="btn" id="restore">Restore…</button>
+        <button type="button" class="btn" id="backup">Back up…</button>
+      </div>
+    </section>
     <p class="foot">Every download is checked against the published checksum before it is installed. Settings and files stay when an app is removed.</p>
   </main>
   <div class="drop" id="drop" hidden>Drop the files to see which apps open them</div>
@@ -29,6 +40,11 @@
     <p class="what" id="open-with-files"></p>
     <div id="open-with-apps"></div>
     <form method="dialog"><button class="btn">Close</button></form>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-heading">
+    <h2 id="settings-heading"></h2>
+    <div id="settings-body"></div>
+    <div class="actions" id="settings-actions"></div>
   </dialog>
   <script src="de.js"></script>
   <script src="i18n.js"></script>

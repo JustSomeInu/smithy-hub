@@ -16,8 +16,8 @@ set -uo pipefail
 main() {
   local owner=JustSomeInu tag=v1.0.0 dmgs="$HOME/Desktop/Smithy DMGs" gh_version=2.108.0
   local gh_sum=1d64e18a3b08c9c22109179b4c7e71efee59851afdcf36a67f0dbedbb77dc509
-  local apps=(smithy-hub pdf-smithy image-smithy shrink-smithy download-smithy cut-smithy record-smithy audio-smithy)
-  local titles=("Smithy Hub" "PDF Smithy" "Image Smithy" "Shrink Smithy" "Download Smithy" "Cut Smithy" "Record Smithy" "Audio Smithy")
+  local apps=(smithy-hub pdf-smithy image-smithy shrink-smithy download-smithy cut-smithy record-smithy audio-smithy rename-smithy)
+  local titles=("Smithy Hub" "PDF Smithy" "Image Smithy" "Shrink Smithy" "Download Smithy" "Cut Smithy" "Record Smithy" "Audio Smithy" "Rename Smithy")
   local i file again=" " only=""
   if [ "${1:-}" = --again ]; then shift; again=" $* "; fi
   if [ "${1:-}" = --version ]; then

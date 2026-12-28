@@ -13,6 +13,7 @@ const ABOUT = {
   "cut-smithy": N("Cut and join videos without losing quality"),
   "record-smithy": N("Record the screen as video, GIF or picture"),
   "audio-smithy": N("Record and edit sound, turn speech into text"),
+  "rename-smithy": N("Rename and sort files, copy photos from cards"),
   "smithy-hub": N("This app"),
 };
 
@@ -205,9 +206,7 @@ $("language").onchange = async () => {
   const wanted = $("language").value;
   try {
     await invoke("set_language", { language: wanted });
-    window.SMITHY_LANGUAGE = wanted === "auto" ? "" : wanted;
-    setLanguage("auto");
-    apps.forEach(draw);
+    languageIs(wanted === "auto" ? "" : wanted);
   } catch (e) {
     $("language").value = window.SMITHY_LANGUAGE || "auto";
     $("notice").textContent = tb(e?.message ?? e);
@@ -232,6 +231,10 @@ const openWith = $("open-with");
 
 async function offer(files) {
   if (!files.length) return;
+  if (files.length === 1 && /\.json$/i.test(files[0])) {
+    settingsStep(async () => askRestore(await invoke("look_at_backup", { path: files[0] })));
+    return;
+  }
   const found = await invoke("targets", { files });
   const name = files[0].split(/[\\/]/).pop();
   $("open-with-files").textContent = files.length === 1 ? name : t("{name} and {n} more", { name, n: files.length - 1 });
@@ -255,6 +258,95 @@ window.__TAURI__.webview.getCurrentWebview().onDragDropEvent(({ payload }) => {
   if (payload.type === "enter") $("drop").hidden = false;
   else if (payload.type !== "over") $("drop").hidden = true;
   if (payload.type === "drop") offer(payload.paths);
+});
+
+// ---- settings of all apps in a file
+
+const settings = $("settings");
+const SYSTEMS = { macos: "macOS", windows: "Windows", linux: "Linux" };
+
+function showSettings(heading, body, actions) {
+  $("settings-heading").textContent = heading;
+  $("settings-body").replaceChildren(...body);
+  $("settings-actions").replaceChildren(...actions.map(([text, act, look = ""]) => element("button", { type: "button", className: `btn ${look}`, onclick: act }, text)));
+  if (!settings.open) settings.showModal();
+}
+
+/** One step at a time; what goes wrong is shown where the user is looking. */
+async function settingsStep(work) {
+  const buttons = [$("backup"), $("restore"), ...$("settings-actions").children];
+  buttons.forEach((b) => { b.disabled = true; });
+  $("settings-error").hidden = true;
+  settings.querySelector(".error")?.remove();
+  try {
+    await work();
+  } catch (e) {
+    const text = tb(e?.message ?? e);
+    if (settings.open) $("settings-body").append(element("p", { className: "state error", role: "alert" }, text));
+    else Object.assign($("settings-error"), { textContent: text, hidden: false });
+  }
+  buttons.forEach((b) => { b.disabled = false; });
+}
+
+function backUp() {
+  const day = new Date().toLocaleDateString("sv"); // 2026-12-28
+  return settingsStep(async () => {
+    const texts = { title: t("Back up settings"), kind: t("Settings backup") };
+    const saved = await invoke("save_backup", { texts, name: `${t("Smithy settings")} ${day}.json`, created: day });
+    if (!saved) return;
+    const path = element("button", { type: "button", className: "link path", title: t("Show the file"), onclick: () => settingsStep(() => invoke("show_backup")) }, saved.path);
+    showSettings(t("Settings saved"), [
+      path,
+      element("p", {}, t("Apps in it: {names}", { names: saved.apps.join(", ") })),
+      element("p", { className: "about" }, t("Not in it: logins, proxy, extra options for downloads, cameras and microphones, signatures, followed accounts and lists of files. Download Smithy saves followed accounts itself.")),
+    ], [[t("Close"), () => settings.close()]]);
+  });
+}
+
+function askRestore(found) {
+  const from = [found.created, SYSTEMS[found.system] ?? found.system].filter(Boolean).join(", ");
+  const picks = found.apps.map((app) => {
+    const input = element("input", { type: "checkbox", checked: true, value: app.repo });
+    return [input, element("label", { className: "pick" }, input, element("img", { src: `icons/${app.repo}.svg`, alt: "" }), app.installed ? app.name : t("{name} (not installed yet)", { name: app.name }))];
+  });
+  const chosen = () => picks.map(([input]) => input).filter((i) => i.checked).map((i) => i.value);
+  showSettings(t("Restore settings"), [
+    element("p", { className: "about" }, from),
+    element("div", { className: "picks" }, ...picks.map(([, label]) => label)),
+    element("p", { className: "about" }, t("Replaces the present settings and saved presets of these apps. The apps must be closed.")),
+  ], [
+    [t("Cancel"), () => settings.close()],
+    [t("Restore"), () => settingsStep(async () => restored(await invoke("restore_backup", { repos: chosen() }))), "primary"],
+  ]);
+  const go = $("settings-actions").lastChild;
+  $("settings-body").onchange = () => { go.disabled = !chosen().length; };
+}
+
+function restored({ apps: names, notes, language: all }) {
+  languageIs(all);
+  const lines = notes.map(({ name, what, value }) => (what === "encoder"
+    ? t("{name}: the video encoder {value} belongs to the other computer", { name, value })
+    : t("{name}: {value} was not found here", { name, value: value.replace(/^\{\w+\}\//, "") })));
+  const body = [element("p", {}, t("Ready at the next start of: {names}", { names: names.join(", ") }))];
+  if (lines.length) body.push(element("p", { className: "about" }, t("Not taken over:")), element("ul", { className: "notes" }, ...lines.map((l) => element("li", {}, l))));
+  showSettings(t("Settings restored"), body, [
+    [t("Undo"), () => settingsStep(async () => { languageIs(await invoke("undo_restore")); settings.close(); })],
+    [t("Close"), () => settings.close(), "primary"],
+  ]);
+}
+
+/** Shows the language of all apps, which a backup may have changed. */
+function languageIs(chosen) {
+  window.SMITHY_LANGUAGE = chosen ?? "";
+  $("language").value = chosen || "auto";
+  setLanguage("auto");
+  apps.forEach(draw);
+}
+
+$("backup").onclick = backUp;
+$("restore").onclick = () => settingsStep(async () => {
+  const found = await invoke("choose_backup", { texts: { title: t("Restore settings"), kind: t("Settings backup") } });
+  if (found) askRestore(found);
 });
 
 // Apps may have been opened, moved or removed meanwhile.

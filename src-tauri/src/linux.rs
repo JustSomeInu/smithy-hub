@@ -255,6 +255,13 @@ pub fn is_running(_: &App, _: &Installed) -> bool {
     false
 }
 
+/// Whether the program of `app` runs, from an AppImage or not.
+pub fn has_process(app: &App) -> bool {
+    let Ok(all) = std::fs::read_dir("/proc") else { return false };
+    // Programs of other users can't be read and don't matter.
+    all.flatten().filter_map(|p| std::fs::read_link(p.path().join("exe")).ok()).any(|exe| exe.file_name().is_some_and(|n| n == app.program))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

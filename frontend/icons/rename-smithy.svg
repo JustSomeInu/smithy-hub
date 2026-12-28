@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- One style for all apps: this tile; lines of 30, 22 and 14 with round corners; fills at 18 %, and one color for each purpose with the tile in a dark shade of it. Here: a name tag with a text cursor. -->
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%"><feDropShadow dx="0" dy="14" stdDeviation="17" flood-opacity=".55"/></filter>
+    <clipPath id="tile"><rect x="112" y="112" width="800" height="800" rx="174"/></clipPath>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#121622" filter="url(#shadow)"/>
+  <rect x="106" y="106" width="812" height="812" rx="180" fill="none" stroke="#29334f" stroke-width="12"/>
+  <path clip-path="url(#tile)" d="M148 112V912M112 148H912M196 112V912M112 196H912M244 112V912M112 244H912M292 112V912M112 292H912M340 112V912M112 340H912M388 112V912M112 388H912M436 112V912M112 436H912M484 112V912M112 484H912M532 112V912M112 532H912M580 112V912M112 580H912M628 112V912M112 628H912M676 112V912M112 676H912M724 112V912M112 724H912M772 112V912M112 772H912M820 112V912M112 820H912M868 112V912M112 868H912M916 112V912M112 916H912" stroke="#fff" stroke-opacity=".025" stroke-width="2"/>
+  <path d="M424 300H790a44 44 0 0 1 44 44V680a44 44 0 0 1-44 44H424a44 44 0 0 1-32-14L212 542a44 44 0 0 1 0-60L392 314a44 44 0 0 1 32-14Z" fill="#6c8dff" fill-opacity=".18" stroke="#6c8dff" stroke-width="30" stroke-linejoin="round"/>
+  <circle cx="344" cy="512" r="32" fill="none" stroke="#6c8dff" stroke-width="22"/>
+  <path d="M452 462H590M452 562H550" fill="none" stroke="#6c8dff" stroke-width="22" stroke-linecap="round"/>
+  <path d="M694 400V624M654 400H734M654 624H734" fill="none" stroke="#6c8dff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

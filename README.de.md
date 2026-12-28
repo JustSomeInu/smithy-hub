@@ -15,6 +15,7 @@
 | [Cut Smithy](https://github.com/JustSomeInu/cut-smithy/blob/main/README.de.md) | Videos ohne Qualitätsverlust schneiden und verbinden |
 | [Record Smithy](https://github.com/JustSomeInu/record-smithy/blob/main/README.de.md) | Bildschirm als Video, GIF oder Bild aufnehmen |
 | [Audio Smithy](https://github.com/JustSomeInu/audio-smithy/blob/main/README.de.md) | Ton aufnehmen und bearbeiten, Sprache zu Text machen |
+| [Rename Smithy](https://github.com/JustSomeInu/rename-smithy/blob/main/README.de.md) | Dateien umbenennen und sortieren, Fotos von Karten kopieren |
 
 Der Hub ist freiwillig: Jede App läuft, installiert und aktualisiert sich auch ohne ihn. Er braucht kein Konto und
 tut nichts im Hintergrund.
@@ -54,8 +55,21 @@ Die Apps sind nicht mit einem bezahlten Zertifikat signiert, deshalb warnen macO
 | Zurück zu … | Installiert die Version vor der jetzigen. Erscheint, wenn es eine gibt. |
 | Entfernen | Entfernt die App nach Rückfrage. Einstellungen und eigene Dateien bleiben. |
 | Sprache (oben) | **Automatisch** folgt dem System; sonst Englisch oder Deutsch für alle Apps. Gilt ab dem nächsten Start einer App. |
+| Sichern, Wiederherstellen (unter der Liste) | Speichert die Einstellungen aller Apps in einer Datei oder übernimmt sie daraus. |
 
 Weitere Einstellungen hat der Hub nicht.
+
+## Einstellungen sichern oder auf einen anderen Computer mitnehmen
+
+**Sichern…** schreibt eine Datei. Auf dem anderen Computer **Wiederherstellen…** wählen oder die Datei ins Fenster
+ziehen, dann die Apps auswählen. Diese vorher schließen. **Rückgängig** im letzten Fenster holt den alten Stand zurück.
+
+- **In der Datei:** Einstellungen, gespeicherte Voreinstellungen, Wasserzeichen-Texte und Namen gewählter Ordner. Der
+  Benutzerordner steht darin als `{home}` oder `{videos}`. So bleibt der Benutzername draußen, und jedes System nimmt seine eigenen Ordner.
+- **Nicht in der Datei:** Anmeldedaten, Cookies, Proxy, Zusatzoptionen für Downloads, gewählte Kamera und Mikrofon,
+  Unterschriften, gefolgte Konten und Dateilisten. Für gefolgte Konten hat Download Smithy eine eigene Sicherung.
+- Ein Ordner auf einem Laufwerk, das der andere Computer nicht hat, wird ausgelassen und gemeldet.
+- PDF Smithy muss in der aktuellen Version einmal geöffnet worden sein, bevor sich seine Einstellungen sichern lassen.
 
 ## Gut zu wissen
 

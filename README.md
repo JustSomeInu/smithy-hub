@@ -15,6 +15,7 @@ English · [Deutsch](README.de.md)
 | [Cut Smithy](https://github.com/JustSomeInu/cut-smithy) | Cut and join videos without losing quality |
 | [Record Smithy](https://github.com/JustSomeInu/record-smithy) | Record the screen as video, GIF or picture |
 | [Audio Smithy](https://github.com/JustSomeInu/audio-smithy) | Record and edit sound, turn speech into text |
+| [Rename Smithy](https://github.com/JustSomeInu/rename-smithy) | Rename and sort files, copy photos from cards |
 
 The hub is optional: every app also works, installs and updates without it. It needs no account and
 does nothing in the background.
@@ -54,8 +55,21 @@ The apps are not signed with a paid certificate, so macOS and Windows warn once.
 | Go back | Installs the version before the current one. Appears when there is one. |
 | Remove | Uninstalls the app, after asking. Its settings and your files stay. |
 | Language (at the top) | **Automatic** follows the system, or choose English or German for all apps. It applies at an app's next start. |
+| Back up, Restore (below the list) | Saves the settings of all apps in a file, or takes them from one. |
 
 The hub has no other settings.
+
+## Back up settings, or move them to another computer
+
+**Back up…** writes one file. On the other computer, choose **Restore…** or drop the file on the window, then
+pick the apps. Close them first. **Undo** in the last window brings back what was there before.
+
+- **In the file:** settings, saved presets, watermark texts and the names of chosen folders. Your home folder is
+  written as `{home}` or `{videos}`, so your user name is left out and each system uses its own folders.
+- **Not in the file:** logins, cookies, proxy, extra options for downloads, the chosen camera and microphone, signatures,
+  followed accounts and lists of files. Download Smithy has its own backup for followed accounts.
+- A folder on a disk the other computer does not have is left out, and the hub says so.
+- PDF Smithy has to be opened once in its current version before its settings can be saved.
 
 ## Good to know
 

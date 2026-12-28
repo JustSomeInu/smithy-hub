@@ -36,7 +36,7 @@ fn used() -> BTreeSet<String> {
     found.extend(find(r#"(?:title|aria-label)="([^"]+)""#, &body));
     found.extend(find(r">([^<>]*\p{L}[^<>]*)<", &body));
     // All systems, not only the one this runs on.
-    for file in ["apps", "commands", "error", "releases", "linux", "macos", "windows"] {
+    for file in ["apps", "backup", "commands", "desktop", "error", "releases", "linux", "macos", "windows"] {
         let code = read(&format!("src/{file}.rs"));
         let code = code.split("#[cfg(test)]").next().unwrap().split("#[cfg(all(test").next().unwrap();
         found.extend(find(r#"Error::new\((?:format!\()?"([^"]*)""#, code));

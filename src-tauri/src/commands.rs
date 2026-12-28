@@ -1,18 +1,19 @@
 //! What the page can ask for.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
-use serde::Serialize;
-use tauri::{AppHandle, Emitter, State};
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, State, WebviewWindow};
+use tauri_plugin_dialog::DialogExt;
 
 use crate::apps::{self, Installed, Places};
 use crate::catalog::{self, App, HUB};
 use crate::error::{Error, Result};
 use crate::releases::{is_newer, GitHub, Release};
-use crate::suite;
+use crate::{backup, desktop, suite};
 
 #[derive(Clone)]
 pub struct Hub {
@@ -21,6 +22,17 @@ pub struct Hub {
     stop: Arc<AtomicBool>,
     /// One app at a time.
     busy: Arc<Mutex<()>>,
+    settings: Arc<Mutex<Settings>>,
+}
+
+/// Backups the user has to do with at the moment.
+#[derive(Default)]
+struct Settings {
+    /// The file written last.
+    saved: Option<PathBuf>,
+    /// Read, and waiting for the user to say yes.
+    chosen: Option<backup::Backup>,
+    before: Option<backup::Before>,
 }
 
 impl Hub {
@@ -30,7 +42,20 @@ impl Hub {
             // The update button of the other apps opens this one.
             let _ = suite::register(&places.notes, HUB, "Smithy Hub", env!("CARGO_PKG_VERSION"), &[]);
         }
-        Ok(Hub { github: Arc::new(GitHub::new()), places, stop: Arc::default(), busy: Arc::default() })
+        Ok(Hub { github: Arc::new(GitHub::new()), places, stop: Arc::default(), busy: Arc::default(), settings: Arc::default() })
+    }
+}
+
+impl Hub {
+    fn settings(&self) -> MutexGuard<'_, Settings> {
+        self.settings.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn read_backup(&self, path: &Path) -> Result<backup::Contents> {
+        let found = backup::read(path)?;
+        let contents = backup::contents(&self.places, &found);
+        self.settings().chosen = Some(found);
+        Ok(contents)
     }
 }
 
@@ -196,7 +221,7 @@ pub async fn send_files(repo: String, files: Vec<PathBuf>, hub: State<'_, Hub>) 
 }
 
 fn hand_over(places: &Places, app: &App, files: &[PathBuf]) -> Result<()> {
-    if files.iter().any(|f| !f.is_file()) {
+    if files.iter().any(|f| !f.exists()) {
         return Err(Error::new("The file is no longer there."));
     }
     Ok(suite::send(&places.notes, HUB, app.note, files)?)
@@ -210,6 +235,96 @@ pub async fn remove_app(repo: String, hub: State<'_, Hub>) -> Result<()> {
         apps::remove(&hub.places, app)
     })
     .await?
+}
+
+// ---- settings of all apps in a file, see backup.rs
+
+/// Texts of the system's dialog, in the language of the page.
+#[derive(Deserialize)]
+pub struct DialogTexts {
+    title: String,
+    kind: String,
+}
+
+#[derive(Serialize)]
+pub struct Saved {
+    path: PathBuf,
+    apps: Vec<&'static str>,
+}
+
+/// Asks where to, and writes the settings there. Nothing if the user cancels.
+#[tauri::command]
+pub async fn save_backup(texts: DialogTexts, name: String, created: String, window: WebviewWindow, hub: State<'_, Hub>) -> Result<Option<Saved>> {
+    let hub = hub.inner().clone();
+    aside(move || {
+        let dialog = window.dialog().file().set_parent(&window).set_title(texts.title).add_filter(texts.kind, &["json"]).set_file_name(name);
+        let Some(mut path) = dialog.blocking_save_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+        // Not every Linux dialog adds it. A name the user was not asked about must not replace a file.
+        if path.extension().is_none() {
+            path.set_extension("json");
+            if path.exists() {
+                return Err(Error::new("There is already a file with this name. Choose another one."));
+            }
+        }
+        let apps = backup::save(&hub.places, &backup::Folders::of_user()?, &created, &path)?;
+        hub.settings().saved = Some(path.clone());
+        Ok(Some(Saved { path, apps }))
+    })
+    .await?
+}
+
+#[tauri::command]
+pub async fn choose_backup(texts: DialogTexts, window: WebviewWindow, hub: State<'_, Hub>) -> Result<Option<backup::Contents>> {
+    let hub = hub.inner().clone();
+    aside(move || {
+        let dialog = window.dialog().file().set_parent(&window).set_title(texts.title).add_filter(texts.kind, &["json"]);
+        let Some(path) = dialog.blocking_pick_file().and_then(|p| p.into_path().ok()) else { return Ok(None) };
+        hub.read_backup(&path).map(Some)
+    })
+    .await?
+}
+
+/// A backup dropped on the window.
+#[tauri::command]
+pub async fn look_at_backup(path: PathBuf, hub: State<'_, Hub>) -> Result<backup::Contents> {
+    let hub = hub.inner().clone();
+    aside(move || hub.read_backup(&path)).await?
+}
+
+/// Takes the settings of the apps in `repos` from the backup looked at last.
+#[tauri::command]
+pub async fn restore_backup(repos: Vec<String>, hub: State<'_, Hub>) -> Result<backup::Restored> {
+    let hub = hub.inner().clone();
+    aside(move || {
+        let _one = hub.busy.lock().unwrap_or_else(|e| e.into_inner());
+        let mut settings = hub.settings();
+        let chosen = settings.chosen.as_ref().ok_or_else(|| Error::new("Something went wrong. Try again."))?;
+        let (restored, before) = backup::restore(&hub.places, &backup::Folders::of_user()?, chosen, &repos)?;
+        (settings.before, settings.chosen) = (Some(before), None);
+        Ok(restored)
+    })
+    .await?
+}
+
+/// Puts back the settings from before the last restoring, and says the language of all apps.
+#[tauri::command]
+pub async fn undo_restore(hub: State<'_, Hub>) -> Result<Option<&'static str>> {
+    let hub = hub.inner().clone();
+    aside(move || {
+        let mut settings = hub.settings();
+        let before = settings.before.as_ref().ok_or_else(|| Error::new("Something went wrong. Try again."))?;
+        let language = backup::undo(&hub.places, before)?;
+        settings.before = None;
+        Ok(language)
+    })
+    .await?
+}
+
+/// Shows the file written last in the system's file window.
+#[tauri::command]
+pub async fn show_backup(hub: State<'_, Hub>) -> Result<()> {
+    let path = hub.settings().saved.clone().unwrap_or_default();
+    aside(move || desktop::reveal(&path)).await?
 }
 
 /// Ends this app and starts the new version of it.
@@ -234,7 +349,7 @@ mod tests {
 
     fn hub(tmp: &std::path::Path, file: &[u8], sum: Option<&str>) -> Hub {
         let places = Places { notes: tmp.join("notes"), home: tmp.join("home"), data: tmp.join("data dir") };
-        Hub { github: Arc::new(github(file.to_vec(), sum)), places, stop: Arc::default(), busy: Arc::default() }
+        Hub { github: Arc::new(github(file.to_vec(), sum)), places, stop: Arc::default(), busy: Arc::default(), settings: Arc::default() }
     }
 
     #[test]
