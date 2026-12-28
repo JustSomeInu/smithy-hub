@@ -91,6 +91,18 @@ pub fn not_running(app: &App, found: &Installed) -> Result<()> {
     Ok(())
 }
 
+/// Also on Linux, where an open app may be replaced but not given other settings.
+pub fn is_open(places: &Places, app: &App) -> bool {
+    #[cfg(target_os = "linux")]
+    let open = {
+        let _ = places;
+        system::has_process(app)
+    };
+    #[cfg(not(target_os = "linux"))]
+    let open = installed(places, app).is_some_and(|found| system::is_running(app, &found));
+    open
+}
+
 fn gone(app: &App) -> Error {
     Error::new(format!("{} is no longer installed.", app.name))
 }

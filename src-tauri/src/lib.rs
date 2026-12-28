@@ -1,8 +1,10 @@
 //! Smithy Hub: installs, updates, opens and removes the other apps, and itself.
 
 mod apps;
+mod backup;
 mod catalog;
 mod commands;
+mod desktop;
 mod error;
 #[cfg(test)]
 mod language_tests;
@@ -34,6 +36,7 @@ pub fn run() {
             }
         }))
         .plugin(tauri::plugin::Builder::<tauri::Wry>::new("language").js_init_script(suite::language_script(commands::notes())).build())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .setup(|app| {
             app.manage(commands::Hub::new()?);
@@ -50,6 +53,12 @@ pub fn run() {
             commands::set_language,
             commands::targets,
             commands::send_files,
+            commands::save_backup,
+            commands::choose_backup,
+            commands::look_at_backup,
+            commands::restore_backup,
+            commands::undo_restore,
+            commands::show_backup,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Smithy Hub");
